@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Compulink Patient Portal — Interactive Prototype</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --page-bg: #dbe6f1;
+        --page-ink: #14273c;
+        --page-ink-soft: #47617c;
+        --panel-bg: #ffffff;
+        --panel-line: #c3d3e4;
+        --accent: #2f7fd0;
+        --accent-dark: #1f66ad;
+        --navy: #16324f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page-bg: #0d1622;
+          --page-ink: #e8f0f8;
+          --page-ink-soft: #9db4ca;
+          --panel-bg: #16222f;
+          --panel-line: #2a3d52;
+          --navy: #dcebfb;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--page-bg);
+        color: var(--page-ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 40px; }
+
+      /* ---------- Page header ---------- */
+      .phead { max-width: 760px; }
+      .phead h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.12; margin: 0 0 10px; letter-spacing: -0.01em; }
+      .phead p { margin: 0 0 14px; font-size: 16px; line-height: 1.55; color: var(--page-ink-soft); }
+      .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+      .tag {
+        font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+        background: var(--panel-bg); border: 1px solid var(--panel-line); color: var(--page-ink);
+      }
+      .tag.strong { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .nda-note {
+        margin-top: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5;
+        background: var(--panel-bg); border: 1px solid var(--panel-line); color: var(--page-ink-soft);
+      }
+      .nda-note strong { color: var(--page-ink); }
+
+      /* ---------- Stage layout ---------- */
+      .stage { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; margin-top: 26px; align-items: start; }
+      .panel { background: var(--panel-bg); border: 1px solid var(--panel-line); border-radius: 18px; padding: 20px; }
+      .panel h2 { font-size: 15px; margin: 0 0 6px; }
+      .panel p { font-size: 13.5px; line-height: 1.55; color: var(--page-ink-soft); margin: 0 0 14px; }
+      .flow-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+      .flow-btn {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        width: 100%; text-align: left; padding: 11px 14px; min-height: 44px;
+        border-radius: 12px; border: 1px solid var(--panel-line); background: transparent;
+        color: var(--page-ink); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+      }
+      .flow-btn:hover { border-color: var(--accent); color: var(--accent-dark); }
+      .flow-btn .arr { color: var(--accent); font-weight: 700; }
+      .tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 16px; }
+      .tool { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--page-bg); color: var(--page-ink); }
+      .reset-btn {
+        width: 100%; padding: 11px 14px; min-height: 44px; border-radius: 12px; cursor: pointer;
+        border: 1px solid var(--panel-line); background: transparent; color: var(--page-ink-soft);
+        font-size: 13.5px; font-weight: 600; font-family: inherit;
+      }
+      .reset-btn:hover { color: var(--accent-dark); border-color: var(--accent); }
+
+      /* ---------- Phone frame ---------- */
+      .phone-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+      .phone {
+        position: relative; width: min(390px, 100%); height: min(800px, calc(100dvh - 60px)); min-height: 560px;
+        background: #0c1118; border-radius: 52px; padding: 11px;
+        box-shadow: 0 30px 60px rgba(16, 38, 62, 0.35), 0 4px 14px rgba(16, 38, 62, 0.25);
+      }
+      .phone-screen {
+        position: relative; width: 100%; height: 100%; border-radius: 42px; overflow: hidden;
+        background: #e9eff6; display: flex; flex-direction: column;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #22374d;
+      }
+      .statusbar {
+        flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center;
+        padding: 14px 26px 4px; font-size: 13.5px; font-weight: 600; color: #16324f;
+      }
+      .statusbar .sicons { display: flex; gap: 6px; align-items: center; }
+      #app { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; position: relative; scrollbar-width: none; }
+      #app::-webkit-scrollbar { display: none; }
+      .phone-caption { font-size: 13px; color: var(--page-ink-soft); text-align: center; max-width: 390px; line-height: 1.5; }
+
+      /* ---------- App chrome ---------- */
+      .appbar {
+        display: flex; align-items: center; gap: 10px; padding: 10px 18px 6px;
+      }
+      .appbar .back {
+        width: 38px; height: 38px; min-height: 38px; border-radius: 50%; border: none; cursor: pointer;
+        background: #fff; color: #16324f; display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 1px 4px rgba(22, 50, 79, 0.12); flex: 0 0 auto;
+      }
+      .appbar h2 { font-size: 19px; margin: 0; color: #16324f; letter-spacing: -0.01em; }
+      .appbar .spacer { flex: 1; }
+      .screen-pad { padding: 8px 18px 28px; }
+      .tabbar {
+        flex: 0 0 auto; display: flex; background: #ffffff; border-top: 1px solid #d7e1ec;
+        padding: 8px 6px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) * 0);
+        padding-bottom: 12px;
+      }
+      .tab {
+        flex: 1; background: none; border: none; cursor: pointer; font-family: inherit;
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        color: #8496a9; font-size: 9.5px; font-weight: 600; padding: 4px 0 2px; min-height: 48px;
+      }
+      .tab svg { width: 23px; height: 23px; }
+      .tab.active { color: #2f7fd0; }
+
+      /* ---------- App components ---------- */
+      .brand { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 24px 6px; }
+      .brand-mark {
+        width: 64px; height: 64px; border-radius: 18px; background: #2f7fd0;
+        display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+        box-shadow: 0 8px 20px rgba(47, 127, 208, 0.35);
+      }
+      .brand h1 { font-size: 24px; margin: 0 0 4px; color: #16324f; }
+      .brand p { margin: 0; font-size: 14px; color: #5b6f86; line-height: 1.45; }
+      .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 2px 10px rgba(22, 50, 79, 0.07); }
+      .card + .card { margin-top: 14px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 13px; font-weight: 600; color: #16324f; margin-bottom: 6px; }
+      .field input, .field select {
+        width: 100%; padding: 13px 14px; border: 1.5px solid #cfdce9; border-radius: 12px;
+        font-size: 15.5px; font-family: inherit; color: #22374d; background: #fbfdff; min-height: 48px;
+      }
+      .field input:focus, .field select:focus { outline: none; border-color: #2f7fd0; background: #fff; }
+      .btn {
+        display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+        padding: 14px 18px; min-height: 52px; border-radius: 14px; border: none; cursor: pointer;
+        font-size: 16px; font-weight: 700; font-family: inherit; background: #2f7fd0; color: #fff;
+        box-shadow: 0 6px 16px rgba(47, 127, 208, 0.28);
+      }
+      .btn:active { background: #1f66ad; }
+      .btn.secondary { background: #e3edf7; color: #1f66ad; box-shadow: none; }
+      .btn.ghost { background: transparent; color: #2f7fd0; box-shadow: none; }
+      .btn.danger { background: #d64545; box-shadow: 0 6px 16px rgba(214, 69, 69, 0.25); }
+      .btn.danger-ghost { background: #fdeeee; color: #c23b3b; box-shadow: none; }
+      .btn.small { min-height: 40px; padding: 9px 14px; font-size: 13.5px; border-radius: 11px; width: auto; }
+      .btn-row { display: flex; gap: 10px; }
+      .btn-row .btn { flex: 1; }
+      .link-btn { background: none; border: none; color: #2f7fd0; font-weight: 600; font-size: 14px; cursor: pointer; font-family: inherit; padding: 8px 4px; min-height: 36px; }
+      .center { text-align: center; }
+      .muted { color: #5b6f86; font-size: 13.5px; line-height: 1.5; }
+      .banner-error {
+        background: #fdeeee; border: 1px solid #f3c2c2; color: #a02c2c; border-radius: 12px;
+        padding: 11px 14px; font-size: 13.5px; line-height: 1.45; margin-bottom: 14px; display: flex; gap: 9px;
+      }
+      .hint {
+        background: #eef5fc; border: 1px dashed #a9c8e8; color: #33608f; border-radius: 12px;
+        padding: 10px 13px; font-size: 12.5px; line-height: 1.5; margin-top: 14px;
+      }
+      .steps { display: flex; gap: 6px; margin: 4px 0 18px; }
+      .steps span { flex: 1; height: 5px; border-radius: 99px; background: #cfdce9; }
+      .steps span.on { background: #2f7fd0; }
+      .code-row { display: flex; gap: 8px; justify-content: space-between; margin: 6px 0 4px; }
+      .code-box {
+        width: 48px; height: 58px; text-align: center; font-size: 24px; font-weight: 700; color: #16324f;
+        border: 1.5px solid #cfdce9; border-radius: 12px; background: #fff; font-family: inherit;
+      }
+      .code-box:focus { outline: none; border-color: #2f7fd0; }
+      .check-list { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; color: #8496a9; }
+      .check-list li { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+      .check-list li.ok { color: #2e8b57; font-weight: 600; }
+      .success-hero { text-align: center; padding: 54px 26px 10px; position: relative; z-index: 2; }
+      .success-badge {
+        width: 92px; height: 92px; border-radius: 50%; background: #2fbf71; margin: 0 auto 20px;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 12px 28px rgba(47, 191, 113, 0.4);
+      }
+      .success-hero h1 { font-size: 27px; color: #16324f; margin: 0 0 8px; }
+      #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+
+      /* Home */
+      .hello { padding: 12px 20px 2px; }
+      .hello .hi { font-size: 14px; color: #5b6f86; }
+      .hello h2 { font-size: 23px; margin: 2px 0 0; color: #16324f; }
+      .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .quick {
+        background: #fff; border-radius: 16px; padding: 15px; border: none; cursor: pointer; text-align: left;
+        font-family: inherit; box-shadow: 0 2px 10px rgba(22, 50, 79, 0.07); min-height: 86px;
+        display: flex; flex-direction: column; gap: 8px; color: #16324f; font-size: 14px; font-weight: 700;
+      }
+      .quick .qicon { width: 36px; height: 36px; border-radius: 11px; background: #e3edf7; color: #2f7fd0; display: flex; align-items: center; justify-content: center; }
+      .balance-card { background: #16324f; color: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 8px 22px rgba(22, 50, 79, 0.3); }
+      .balance-card .lbl { font-size: 12.5px; color: #a9c3de; font-weight: 600; }
+      .balance-card .amt { font-size: 32px; font-weight: 800; margin: 4px 0 2px; }
+      .balance-card .sub { font-size: 13px; color: #c7d9ec; }
+      .balance-card .btn { margin-top: 14px; background: #fff; color: #16324f; box-shadow: none; }
+
+      /* Lists & appointments */
+      .seg { display: flex; background: #d9e4f0; border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+      .seg button {
+        flex: 1; border: none; background: transparent; padding: 9px; border-radius: 9px; cursor: pointer;
+        font-family: inherit; font-size: 14px; font-weight: 700; color: #5b6f86; min-height: 40px;
+      }
+      .seg button.on { background: #fff; color: #16324f; box-shadow: 0 1px 5px rgba(22, 50, 79, 0.15); }
+      .day-label { font-size: 13px; font-weight: 700; color: #5b6f86; margin: 18px 2px 10px; }
+      .day-label:first-of-type { margin-top: 2px; }
+      .appt { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 2px 10px rgba(22, 50, 79, 0.07); margin-bottom: 12px; }
+      .appt-top { display: flex; gap: 13px; }
+      .appt-time {
+        flex: 0 0 auto; width: 58px; text-align: center; background: #eef5fc; border-radius: 12px; padding: 9px 4px;
+        color: #1f66ad; font-weight: 800; font-size: 14.5px; line-height: 1.25;
+      }
+      .appt-time small { display: block; font-size: 11px; font-weight: 700; color: #5b6f86; }
+      .appt-main { flex: 1; min-width: 0; }
+      .appt-main h3 { margin: 0 0 2px; font-size: 16px; color: #16324f; }
+      .appt-main .spec { font-size: 13px; color: #2f7fd0; font-weight: 700; }
+      .appt-main .loc { font-size: 12.5px; color: #8496a9; margin-top: 3px; }
+      .appt-actions { display: flex; gap: 8px; margin-top: 13px; }
+      .appt-actions .btn { flex: 1; }
+      .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+      .pill.done { background: #e6f4ec; color: #2e8b57; }
+      .pill.due { background: #fdeeee; color: #c23b3b; }
+      .pill.paid { background: #e6f4ec; color: #2e8b57; }
+      .empty {
+        text-align: center; padding: 38px 22px; background: #fff; border-radius: 18px;
+        box-shadow: 0 2px 10px rgba(22, 50, 79, 0.07);
+      }
+      .empty .eicon { width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 50%; background: #eef5fc; color: #2f7fd0; display: flex; align-items: center; justify-content: center; }
+      .empty h3 { margin: 0 0 6px; color: #16324f; font-size: 16.5px; }
+      .empty p { margin: 0 0 16px; font-size: 13.5px; color: #5b6f86; line-height: 1.5; }
+
+      .detail-rows { display: flex; flex-direction: column; }
+      .drow { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid #e6edf4; font-size: 14px; }
+      .drow:last-child { border-bottom: none; }
+      .drow .k { color: #8496a9; font-weight: 600; flex: 0 0 auto; }
+      .drow .v { color: #16324f; font-weight: 600; text-align: right; }
+
+      .opt-list { display: flex; flex-direction: column; gap: 10px; }
+      .opt {
+        display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+        background: #fff; border: 2px solid transparent; border-radius: 15px; padding: 15px 16px; min-height: 58px;
+        font-family: inherit; box-shadow: 0 2px 8px rgba(22, 50, 79, 0.06); color: #16324f;
+      }
+      .opt.sel { border-color: #2f7fd0; background: #f2f8fd; }
+      .opt .ot { flex: 1; }
+      .opt .ot b { display: block; font-size: 15px; }
+      .opt .ot span { font-size: 12.5px; color: #8496a9; }
+      .opt .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #c3d3e4; flex: 0 0 auto; position: relative; }
+      .opt.sel .radio { border-color: #2f7fd0; }
+      .opt.sel .radio::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #2f7fd0; }
+      .slot-wrap { display: flex; flex-wrap: wrap; gap: 9px; }
+      .slot {
+        padding: 10px 6px; min-height: 44px; min-width: 74px; border-radius: 11px; cursor: pointer; text-align: center;
+        border: 1.5px solid #cfdce9; background: #fff; font-family: inherit; font-size: 13.5px; font-weight: 700; color: #16324f;
+      }
+      .slot.sel { background: #2f7fd0; border-color: #2f7fd0; color: #fff; }
+      .prog { font-size: 12.5px; font-weight: 700; color: #2f7fd0; margin-bottom: 6px; }
+      .screen-title { font-size: 21px; color: #16324f; margin: 2px 0 6px; }
+      .screen-sub { font-size: 14px; color: #5b6f86; margin: 0 0 18px; line-height: 1.5; }
+
+      /* Records */
+      .searchbar { display: flex; gap: 9px; margin-bottom: 12px; }
+      .searchbar .sinput { flex: 1; position: relative; }
+      .searchbar input {
+        width: 100%; padding: 12px 14px 12px 40px; border: 1.5px solid #cfdce9; border-radius: 12px;
+        font-size: 15px; font-family: inherit; background: #fff; min-height: 48px; color: #22374d;
+      }
+      .searchbar .sicon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #8496a9; pointer-events: none; }
+      .filter-btn {
+        width: 48px; height: 48px; border-radius: 12px; border: 1.5px solid #cfdce9; background: #fff;
+        color: #16324f; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+      }
+      .filter-btn.on { background: #2f7fd0; border-color: #2f7fd0; color: #fff; }
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+      .chip {
+        padding: 8px 14px; min-height: 36px; border-radius: 999px; border: 1.5px solid #cfdce9; background: #fff;
+        font-family: inherit; font-size: 13px; font-weight: 700; color: #5b6f86; cursor: pointer;
+      }
+      .chip.on { background: #16324f; border-color: #16324f; color: #fff; }
+      .file-row {
+        display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; cursor: pointer;
+        background: #fff; border: none; border-radius: 16px; padding: 15px 16px; margin-bottom: 10px;
+        font-family: inherit; box-shadow: 0 2px 8px rgba(22, 50, 79, 0.06); min-height: 72px;
+      }
+      .file-ico {
+        width: 44px; height: 44px; border-radius: 12px; background: #fdeeee; color: #d64545; flex: 0 0 auto;
+        display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800;
+      }
+      .file-row .ft { flex: 1; min-width: 0; }
+      .file-row .ft b { display: block; font-size: 14.5px; color: #16324f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .file-row .ft span { font-size: 12px; color: #8496a9; }
+      .doc-paper {
+        background: #fff; border-radius: 8px; padding: 24px 20px; box-shadow: 0 4px 18px rgba(22, 50, 79, 0.12);
+        font-size: 12.5px; line-height: 1.65; color: #3c546e;
+      }
+      .doc-paper h3 { color: #16324f; font-size: 15px; margin: 0 0 2px; }
+      .doc-paper h4 { color: #16324f; font-size: 12.5px; margin: 14px 0 4px; }
+      .doc-paper .dline { height: 7px; border-radius: 4px; background: #e6edf4; margin: 6px 0; }
+      .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+      .action-tile {
+        background: #fff; border: none; border-radius: 14px; padding: 13px 6px; cursor: pointer; font-family: inherit;
+        display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700;
+        color: #16324f; box-shadow: 0 2px 8px rgba(22, 50, 79, 0.06); min-height: 74px; justify-content: center;
+      }
+      .action-tile.danger { color: #c23b3b; }
+      .warn-hero { text-align: center; padding: 40px 26px 8px; }
+      .warn-badge { width: 84px; height: 84px; border-radius: 50%; background: #fdeeee; color: #d64545; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; }
+      .warn-hero h1 { font-size: 23px; color: #16324f; margin: 0 0 8px; }
+
+      /* Statements & messages */
+      .stmt-row {
+        display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; cursor: pointer;
+        background: #fff; border: none; border-radius: 16px; padding: 16px; margin-bottom: 10px;
+        font-family: inherit; box-shadow: 0 2px 8px rgba(22, 50, 79, 0.06); min-height: 76px;
+      }
+      .stmt-ico { width: 44px; height: 44px; border-radius: 12px; background: #eef5fc; color: #2f7fd0; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+      .stmt-row .st { flex: 1; }
+      .stmt-row .st b { display: block; font-size: 14.5px; color: #16324f; }
+      .stmt-row .st span { font-size: 12px; color: #8496a9; }
+      .stmt-row .amt { font-size: 15.5px; font-weight: 800; color: #16324f; }
+      .msg-row {
+        display: flex; gap: 12px; width: 100%; text-align: left; cursor: pointer; background: #fff; border: none;
+        border-radius: 16px; padding: 15px 16px; margin-bottom: 10px; font-family: inherit;
+        box-shadow: 0 2px 8px rgba(22, 50, 79, 0.06); min-height: 76px; align-items: flex-start;
+      }
+      .avatar { width: 46px; height: 46px; border-radius: 50%; background: #2f7fd0; color: #fff; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+      .avatar.alt { background: #5b8fc4; }
+      .avatar.alt2 { background: #7aa7cf; }
+      .msg-row .mt { flex: 1; min-width: 0; }
+      .msg-row .mt b { font-size: 14.5px; color: #16324f; display: flex; justify-content: space-between; gap: 8px; }
+      .msg-row .mt b time { font-size: 11px; color: #8496a9; font-weight: 600; flex: 0 0 auto; }
+      .msg-row .mt p { margin: 3px 0 0; font-size: 13px; color: #5b6f86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .unread { width: 9px; height: 9px; border-radius: 50%; background: #2f7fd0; flex: 0 0 auto; margin-top: 6px; }
+      .thread { display: flex; flex-direction: column; gap: 9px; padding-bottom: 8px; }
+      .bubble { max-width: 82%; padding: 11px 14px; border-radius: 17px; font-size: 14px; line-height: 1.45; }
+      .bubble.them { background: #fff; color: #22374d; border-bottom-left-radius: 5px; align-self: flex-start; box-shadow: 0 1px 4px rgba(22,50,79,0.08); }
+      .bubble.me { background: #2f7fd0; color: #fff; border-bottom-right-radius: 5px; align-self: flex-end; }
+      .composer { display: flex; gap: 8px; padding: 10px 14px calc(12px); background: #f4f8fc; border-top: 1px solid #d7e1ec; }
+      .composer input { flex: 1; border: 1.5px solid #cfdce9; border-radius: 999px; padding: 11px 16px; font-size: 14.5px; font-family: inherit; background: #fff; min-height: 44px; color: #22374d; }
+      .composer button { width: 44px; height: 44px; border-radius: 50%; border: none; background: #2f7fd0; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+
+      /* Sheet & toast */
+      .sheet-veil { position: absolute; inset: 0; background: rgba(13, 27, 42, 0.45); z-index: 30; display: flex; align-items: flex-end; }
+      .sheet { background: #fff; width: 100%; border-radius: 22px 22px 0 0; padding: 12px 18px 22px; animation: sheetup 0.22s ease-out; }
+      @keyframes sheetup { from { transform: translateY(30px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+      .sheet .grab { width: 40px; height: 5px; border-radius: 99px; background: #d7e1ec; margin: 2px auto 14px; }
+      .sheet h3 { margin: 0 0 12px; font-size: 16px; color: #16324f; text-align: center; }
+      .sheet-opt {
+        display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 6px; min-height: 52px;
+        background: none; border: none; border-bottom: 1px solid #eef2f7; cursor: pointer; font-family: inherit;
+        font-size: 15px; font-weight: 600; color: #16324f; text-align: left;
+      }
+      .sheet-opt:last-of-type { border-bottom: none; }
+      .sheet-opt .sic { width: 38px; height: 38px; border-radius: 50%; background: #eef5fc; color: #2f7fd0; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+      .toast {
+        position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(16px);
+        background: #16324f; color: #fff; font-size: 13.5px; font-weight: 600; padding: 11px 18px; border-radius: 999px;
+        opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 40; white-space: nowrap;
+        box-shadow: 0 10px 24px rgba(13, 27, 42, 0.35); max-width: 92%;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .spinner {
+        width: 44px; height: 44px; border-radius: 50%; border: 4px solid #d7e6f5; border-top-color: #2f7fd0;
+        margin: 0 auto; animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .sheet { animation: none; }
+        .spinner { animation-duration: 2s; }
+      }
+
+      .foot-note { margin-top: 30px; font-size: 13px; color: var(--page-ink-soft); line-height: 1.6; max-width: 760px; }
+
+      @media (max-width: 860px) {
+        .stage { grid-template-columns: 1fr; }
+        .phone-col { order: -1; }
+        .phone { height: min(760px, calc(100dvh - 30px)); border-radius: 40px; padding: 8px; }
+        .phone-screen { border-radius: 33px; }
+        .wrap { padding: 20px 14px 34px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="phead">
+        <h1>Compulink Patient Portal — interactive prototype</h1>
+        <p>
+          A clickable, working prototype of the patient-facing mobile app from the Compulink
+          Healthcare case study. Every button, tab, and flow below actually works — sign in,
+          book and cancel appointments, open health records, and pay a statement, exactly as
+          designed in Figma.
+        </p>
+        <div class="tags">
+          <span class="tag strong">Interactive prototype</span>
+          <span class="tag">Patient app only</span>
+          <span class="tag">Sample data</span>
+          <span class="tag">Registration · Appointments · Health Records · Statements</span>
+        </div>
+        <div class="nda-note">
+          <strong>Scope note:</strong> this demo shows the <strong>patient side only</strong>. The
+          provider (doctor) experience from the same project is under NDA and is intentionally
+          not shown here.
+        </div>
+      </header>
+
+      <div class="stage">
+        <aside class="panel">
+          <h2>Jump to a flow</h2>
+          <p>Open the prototype at any point — the shortcuts sign you in with the sample patient account where a flow needs it.</p>
+          <div class="flow-list">
+            <button class="flow-btn" data-jump="auth">Registration &amp; login <span class="arr">→</span></button>
+            <button class="flow-btn" data-jump="appointments">Appointments <span class="arr">→</span></button>
+            <button class="flow-btn" data-jump="booking">Book an appointment <span class="arr">→</span></button>
+            <button class="flow-btn" data-jump="records">Health records <span class="arr">→</span></button>
+            <button class="flow-btn" data-jump="statements">Statements &amp; payment <span class="arr">→</span></button>
+          </div>
+          <h2>How this prototype was built</h2>
+          <p>
+            The Figma flows were turned into this working prototype with Claude Code — the
+            AI coding assistant developers use to build and iterate on a real codebase — so
+            stakeholders can click through working flows with real logic, not just static
+            screens, and developers can review the same behavior at handoff.
+          </p>
+          <div class="tools">
+            <span class="tool">Claude Code</span>
+          </div>
+          <button class="reset-btn" id="resetDemo">Reset the demo</button>
+        </aside>
+
+        <div class="phone-col">
+          <div class="phone" id="phone">
+            <div class="phone-screen">
+              <div class="statusbar">
+                <span>9:41</span>
+                <span class="sicons" aria-hidden="true">
+                  <svg width="17" height="11" viewBox="0 0 17 11" fill="#16324f"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+                  <svg width="16" height="11" viewBox="0 0 16 12" fill="#16324f"><path d="M8 10.6a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM8 6.4c1.9 0 3.6.75 4.9 2L11.5 9.8A5.2 5.2 0 0 0 8 8.7c-1.3 0-2.6.4-3.5 1.1L3.1 8.4a7.3 7.3 0 0 1 4.9-2zM8 2c2.9 0 5.6 1.1 7.6 3L14.2 6.4A10.3 10.3 0 0 0 8 4.1c-2.3 0-4.5.8-6.2 2.3L.4 5A12.4 12.4 0 0 1 8 2z" transform="scale(0.92)"/></svg>
+                  <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" fill="none" stroke="#16324f" opacity="0.4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#16324f"/><path d="M23.5 4v4a2.2 2.2 0 0 0 0-4z" fill="#16324f" opacity="0.4"/></svg>
+                </span>
+              </div>
+              <div id="app"></div>
+              <div id="tabbar-slot"></div>
+              <div class="toast" id="toast" role="status"></div>
+              <div id="sheet-slot"></div>
+            </div>
+          </div>
+          <p class="phone-caption">Try it: sign in with any email and the password <b>demo123</b> — any other password shows the error state. Registration uses the demo code <b>123456</b>.</p>
+        </div>
+      </div>
+
+      <p class="foot-note">
+        Part of the Compulink Healthcare case study (patient portal redesign). All names, visits,
+        documents, and amounts in the prototype are sample data created for demonstration.
+        Provider-side screens are covered by NDA and are not included.
+      </p>
+    </div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- Icons (inline SVG) ---------------- */
+  var I = {
+    back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    check: '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+    checkSm: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+    warn: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L22 20H2z"/><path d="M12 10v4.2"/><circle cx="12" cy="17.2" r="0.4" fill="currentColor"/></svg>',
+    alert: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="flex:0 0 auto;margin-top:1px"><circle cx="12" cy="12" r="9.2"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r="0.5" fill="currentColor"/></svg>',
+    cross: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.8L12 3.5l8.5 7.3"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.5h4.4V20"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-3.1A8 8 0 1 1 21 12z"/></svg>',
+    stmt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z"/><path d="M9 8.5h6M9 12h6"/></svg>',
+    rec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.8 15.4 3.8 9.3A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.2 2.7c0 6.1-8.2 11.2-8.2 11.2z"/><path d="M4 12.5h4l1.6-3 2.4 5 1.7-2h4.3"/></svg>',
+    search: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>',
+    filter: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+    chevR: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b6c6d6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+    download: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4.5 20h15"/></svg>',
+    share: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 7l4-4 4 4"/><path d="M5 13v6.5h14V13"/></svg>',
+    trash: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg>',
+    send: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10.2 13.8M21 3l-6.8 18-3.4-7.2L3.6 10.4z"/></svg>',
+    mail: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
+    link: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14.5a4.2 4.2 0 0 0 6 0l3-3a4.24 4.24 0 1 0-6-6l-1.5 1.5"/><path d="M14 9.5a4.2 4.2 0 0 0-6 0l-3 3a4.24 4.24 0 1 0 6 6l1.5-1.5"/></svg>',
+    card: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></svg>',
+    pin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>'
+  };
+
+  /* ---------------- Sample data ---------------- */
+  function freshData() {
+    return {
+      authed: false,
+      userName: "Alex Morgan",
+      appointments: [
+        { id: "a1", dayKey: "2025-02-28", dayLabel: "Today · Friday, February 28", time: "7:00", ampm: "AM", doctor: "Dr. Jamie F. Jones", specialty: "Orthopedics", location: "Compulink Clinic — Suite 210", reason: "Knee follow-up", past: false },
+        { id: "a2", dayKey: "2025-02-28", dayLabel: "Today · Friday, February 28", time: "11:00", ampm: "AM", doctor: "Dr. Eric Moore", specialty: "Primary Care", location: "Compulink Clinic — Suite 104", reason: "Annual physical", past: false },
+        { id: "a3", dayKey: "2025-03-05", dayLabel: "Wednesday, March 5", time: "9:30", ampm: "AM", doctor: "Dr. Sarah Lee", specialty: "Dermatology", location: "Compulink Clinic — Suite 318", reason: "Skin screening", past: false },
+        { id: "p1", dayKey: "2025-02-14", dayLabel: "Friday, February 14", time: "10:15", ampm: "AM", doctor: "Dr. Eric Moore", specialty: "Primary Care", location: "Compulink Clinic — Suite 104", reason: "Follow-up visit", past: true },
+        { id: "p2", dayKey: "2025-01-30", dayLabel: "Thursday, January 30", time: "2:45", ampm: "PM", doctor: "Dr. Jamie F. Jones", specialty: "Orthopedics", location: "Compulink Clinic — Suite 210", reason: "Knee evaluation", past: true },
+        { id: "p3", dayKey: "2025-01-12", dayLabel: "Sunday, January 12", time: "8:30", ampm: "AM", doctor: "Dr. Priya Nair", specialty: "Cardiology", location: "Compulink Clinic — Suite 402", reason: "Heart health check", past: true }
+      ],
+      records: [
+        { id: "r1", name: "CCD Document.pdf", type: "CCD", date: "12/20/2024", size: "248 KB", from: "Compulink Healthcare" },
+        { id: "r2", name: "CCD Document.pdf", type: "CCD", date: "12/20/2024", size: "196 KB", from: "Compulink Healthcare" },
+        { id: "r3", name: "CCD Document.pdf", type: "CCD", date: "12/20/2024", size: "171 KB", from: "Compulink Healthcare" },
+        { id: "r4", name: "Lab Results.pdf", type: "Lab", date: "12/18/2024", size: "132 KB", from: "Compulink Healthcare" },
+        { id: "r5", name: "Visit Summary.pdf", type: "Summary", date: "12/20/2024", size: "88 KB", from: "Compulink Healthcare" }
+      ],
+      statements: [
+        { id: "s1", label: "Statement — Feb 1, 2025", date: "Feb 1, 2025", amount: 435.88, paid: false, items: [
+          { name: "Office visit — Feb 14", amount: 180.00 },
+          { name: "Laboratory work", amount: 145.88 },
+          { name: "X-ray — knee, 2 views", amount: 110.00 }
+        ] },
+        { id: "s2", label: "Statement — Jan 3, 2025", date: "Jan 3, 2025", amount: 120.00, paid: true, items: [
+          { name: "Office visit — Jan 12", amount: 95.00 },
+          { name: "ECG tracing", amount: 25.00 }
+        ] },
+        { id: "s3", label: "Statement — Dec 2, 2024", date: "Dec 2, 2024", amount: 75.50, paid: true, items: [
+          { name: "Telehealth visit", amount: 75.50 }
+        ] }
+      ],
+      threads: [
+        { id: "m1", name: "Dr. Moore's Office", initials: "DM", cls: "", time: "9:12 AM", unread: true, messages: [
+          { from: "them", text: "Hi Alex, this is Dr. Moore's office. Your lab results from last week are ready — you can view them under Health Records." },
+          { from: "them", text: "Everything looks within the normal range. Dr. Moore will review them with you at your physical on Friday." }
+        ] },
+        { id: "m2", name: "Billing Support", initials: "BS", cls: "alt", time: "Yesterday", unread: false, messages: [
+          { from: "them", text: "Your February statement is now available. The balance due is $435.88. You can pay it right from the Statements tab." }
+        ] },
+        { id: "m3", name: "Front Desk", initials: "FD", cls: "alt2", time: "Feb 20", unread: false, messages: [
+          { from: "them", text: "Reminder: you have an appointment with Dr. Jamie F. Jones on Friday, February 28 at 7:00 AM. Please arrive 15 minutes early." }
+        ] }
+      ]
+    };
+  }
+
+  var D = freshData();
+  var S = {
+    screen: "signin", param: null, stack: [],
+    apptTab: "upcoming",
+    reg: { email: "", first: "", last: "", dob: "", phone: "" },
+    booking: { reason: null, location: null, doctor: null, day: null, time: null },
+    resched: { day: null, time: null },
+    recQuery: "", recFilter: "All", filterOpen: false,
+    shareFor: null
+  };
+
+  var REASONS = ["New patient visit", "Follow-up visit", "Annual physical", "Lab results review", "Prescription refill"];
+  var LOCATIONS = [
+    { name: "Compulink Clinic — San Diego", sub: "4520 Executive Dr, San Diego, CA" },
+    { name: "Compulink Clinic — Irvine", sub: "18 Technology Dr, Irvine, CA" },
+    { name: "Telehealth visit", sub: "Video visit from home" }
+  ];
+  var DOCTORS = [
+    { name: "Dr. Eric Moore", sub: "Primary Care · Next opening Mar 3" },
+    { name: "Dr. Jamie F. Jones", sub: "Orthopedics · Next opening Mar 4" },
+    { name: "Dr. Sarah Lee", sub: "Dermatology · Next opening Mar 5" },
+    { name: "Dr. Priya Nair", sub: "Cardiology · Next opening Mar 6" }
+  ];
+  var DAYS = [
+    { key: "2025-03-03", label: "Mon, Mar 3", full: "Monday, March 3" },
+    { key: "2025-03-04", label: "Tue, Mar 4", full: "Tuesday, March 4" },
+    { key: "2025-03-05", label: "Wed, Mar 5", full: "Wednesday, March 5" },
+    { key: "2025-03-06", label: "Thu, Mar 6", full: "Thursday, March 6" },
+    { key: "2025-03-07", label: "Fri, Mar 7", full: "Friday, March 7" }
+  ];
+  var TIMES = ["8:00 AM", "9:30 AM", "11:00 AM", "1:30 PM", "3:00 PM"];
+
+  /* ---------------- Helpers ---------------- */
+  var app = document.getElementById("app");
+  var tabSlot = document.getElementById("tabbar-slot");
+  var sheetSlot = document.getElementById("sheet-slot");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function money(n) { return "$" + n.toFixed(2); }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2400);
+  }
+  function go(screen, param) {
+    S.stack.push({ screen: S.screen, param: S.param });
+    S.screen = screen; S.param = param || null;
+    render();
+  }
+  function goTab(screen) {
+    S.stack = []; S.screen = screen; S.param = null;
+    render();
+  }
+  function back() {
+    var prev = S.stack.pop();
+    if (prev) { S.screen = prev.screen; S.param = prev.param; }
+    else if (D.authed) { S.screen = "home"; S.param = null; }
+    else { S.screen = "signin"; S.param = null; }
+    render();
+  }
+  function findAppt(id) { return D.appointments.filter(function (a) { return a.id === id; })[0]; }
+  function findRec(id) { return D.records.filter(function (r) { return r.id === id; })[0]; }
+  function findStmt(id) { return D.statements.filter(function (s) { return s.id === id; })[0]; }
+  function findThread(id) { return D.threads.filter(function (t) { return t.id === id; })[0]; }
+
+  function appbar(title, opts) {
+    opts = opts || {};
+    return '<div class="appbar">' +
+      (opts.noBack ? "" : '<button class="back" data-act="back" aria-label="Back">' + I.back + "</button>") +
+      "<h2>" + esc(title) + '</h2><div class="spacer"></div>' + (opts.right || "") + "</div>";
+  }
+
+  var TAB_SCREENS = {
+    messages: "messages", thread: "messages",
+    appointments: "appointments", apptDetail: "appointments", apptCancel: "appointments",
+    reschedule: "appointments", bookReason: "appointments", bookLocation: "appointments",
+    bookDoctor: "appointments", bookTime: "appointments", bookReview: "appointments", bookDone: "appointments",
+    home: "home",
+    statements: "statements", statementDetail: "statements", pay: "statements", payDone: "statements",
+    records: "records", recordPreview: "records", recordDelete: "records", recordDeleted: "records"
+  };
+
+  function renderTabs() {
+    if (!D.authed) { tabSlot.innerHTML = ""; return; }
+    var active = TAB_SCREENS[S.screen] || "home";
+    function tab(id, icon, label) {
+      return '<button class="tab' + (active === id ? " active" : "") + '" data-act="tab" data-tab="' + id + '">' + icon + "<span>" + label + "</span></button>";
+    }
+    tabSlot.innerHTML = '<nav class="tabbar">' +
+      tab("messages", I.msg, "Messages") +
+      tab("appointments", I.cal, "Appointments") +
+      tab("home", I.home, "Home") +
+      tab("statements", I.stmt, "Statements") +
+      tab("records", I.rec, "Health Records") +
+      "</nav>";
+  }
+
+  /* ---------------- Auth screens ---------------- */
+  function brandBlock(sub) {
+    return '<div class="brand"><div class="brand-mark">' + I.cross + "</div>" +
+      "<h1>Compulink</h1><p>Patient Portal<br>" + esc(sub) + "</p></div>";
+  }
+
+  function scrSignin(err) {
+    return brandBlock("Your care, in one place.") +
+      '<div class="screen-pad"><div class="card">' +
+      (err ? '<div class="banner-error">' + I.alert + "<span><b>Incorrect email or password.</b><br>Please check your details and try again.</span></div>" : "") +
+      '<div class="field"><label for="si-email">Email address</label><input id="si-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(S.reg.email || "") + '"></div>' +
+      '<div class="field"><label for="si-pass">Password</label><input id="si-pass" type="password" autocomplete="current-password" placeholder="Enter your password"></div>' +
+      '<button class="btn" data-act="signin">Sign In</button>' +
+      '<div class="center" style="margin-top:6px"><button class="link-btn" data-act="goto" data-to="forgot">Forgot your password?</button></div>' +
+      '<div class="hint"><b>Prototype tip:</b> sign in with any email and the password <b>demo123</b>. Any other password shows the error state above.</div>' +
+      "</div>" +
+      '<p class="center muted" style="margin-top:18px">Don\'t have an account?<br><button class="link-btn" data-act="goto" data-to="regEmail" style="font-size:15px">Create an account</button></p>' +
+      '<p class="center muted" style="font-size:12px;margin-top:10px">Interactive prototype · Sample data only</p></div>';
+  }
+
+  function scrForgot() {
+    return appbar("Forgot Password") +
+      '<div class="screen-pad"><h2 class="screen-title">Reset your password</h2>' +
+      '<p class="screen-sub">Enter the email address you used to register and we\'ll send you a link to reset your password.</p>' +
+      '<div class="card"><div class="field" style="margin-bottom:16px"><label for="fp-email">Email address</label><input id="fp-email" type="email" placeholder="you@example.com" value="' + esc(S.reg.email || "") + '"></div>' +
+      '<button class="btn" data-act="forgotSend">Send Reset Link</button></div>' +
+      '<p class="center" style="margin-top:14px"><button class="link-btn" data-act="back">Back to sign in</button></p></div>';
+  }
+
+  function scrForgotDone() {
+    return '<div class="success-hero"><div class="success-badge" style="background:#2f7fd0;box-shadow:0 12px 28px rgba(47,127,208,0.4)">' + I.mail.replace('width="19" height="19"', 'width="40" height="40"') + "</div>" +
+      "<h1>Check your email</h1>" +
+      '<p class="muted" style="max-width:280px;margin:0 auto">We sent a password reset link to <b>' + esc(S.reg.email || "your email") + '</b>. The link expires in 30 minutes.</p></div>' +
+      '<div class="screen-pad"><button class="btn" data-act="goto" data-to="signin" data-reset="1">Back to Sign In</button></div>';
+  }
+
+  function stepsBar(n) {
+    var h = '<div class="steps">';
+    for (var i = 1; i <= 4; i++) h += "<span" + (i <= n ? ' class="on"' : "") + "></span>";
+    return h + "</div>";
+  }
+
+  function scrRegEmail(err) {
+    return appbar("Create Account") +
+      '<div class="screen-pad">' + stepsBar(1) +
+      '<h2 class="screen-title">What\'s your email?</h2>' +
+      '<p class="screen-sub">Step 1 of 4 — we\'ll use this email to sign you in and send visit updates.</p>' +
+      (err ? '<div class="banner-error">' + I.alert + "<span>Please enter a valid email address.</span></div>" : "") +
+      '<div class="card"><div class="field" style="margin-bottom:16px"><label for="rg-email">Email address</label><input id="rg-email" type="email" placeholder="you@example.com" value="' + esc(S.reg.email) + '"></div>' +
+      '<button class="btn" data-act="regEmailNext">Continue</button></div></div>';
+  }
+
+  function scrRegDetails(err) {
+    return appbar("Create Account") +
+      '<div class="screen-pad">' + stepsBar(2) +
+      '<h2 class="screen-title">Your personal details</h2>' +
+      '<p class="screen-sub">Step 2 of 4 — this helps your care team identify your chart.</p>' +
+      (err ? '<div class="banner-error">' + I.alert + "<span>Please complete all fields so we can match your medical record.</span></div>" : "") +
+      '<div class="card">' +
+      '<div class="field"><label for="rg-first">First name</label><input id="rg-first" type="text" placeholder="Alex" value="' + esc(S.reg.first) + '"></div>' +
+      '<div class="field"><label for="rg-last">Last name</label><input id="rg-last" type="text" placeholder="Morgan" value="' + esc(S.reg.last) + '"></div>' +
+      '<div class="field"><label for="rg-dob">Date of birth</label><input id="rg-dob" type="text" placeholder="MM/DD/YYYY" value="' + esc(S.reg.dob) + '"></div>' +
+      '<div class="field"><label for="rg-phone">Mobile phone</label><input id="rg-phone" type="tel" placeholder="(555) 123-4567" value="' + esc(S.reg.phone) + '"></div>' +
+      '<button class="btn" data-act="regDetailsNext">Continue</button></div></div>';
+  }
+
+  function scrRegCode(err) {
+    var boxes = "";
+    for (var i = 0; i < 6; i++) boxes += '<input class="code-box" inputmode="numeric" maxlength="1" data-code="' + i + '" aria-label="Digit ' + (i + 1) + '">';
+    return appbar("Create Account") +
+      '<div class="screen-pad">' + stepsBar(3) +
+      '<h2 class="screen-title">Enter verification code</h2>' +
+      '<p class="screen-sub">Step 3 of 4 — we sent a 6-digit code to <b>' + esc(S.reg.email || "your email") + "</b>.</p>" +
+      (err ? '<div class="banner-error">' + I.alert + "<span>That code doesn't match. Please check and try again.</span></div>" : "") +
+      '<div class="card"><div class="code-row">' + boxes + "</div>" +
+      '<p class="center muted" style="margin:12px 0 16px">Didn\'t get it? <button class="link-btn" data-act="resendCode" style="padding:2px">Resend code</button></p>' +
+      '<button class="btn" data-act="regCodeNext">Verify</button>' +
+      '<div class="hint"><b>Prototype tip:</b> the demo code is <b>123456</b> — any other code shows the error state.</div></div></div>';
+  }
+
+  function scrRegPassword(err) {
+    return appbar("Create Account") +
+      '<div class="screen-pad">' + stepsBar(4) +
+      '<h2 class="screen-title">Create your password</h2>' +
+      '<p class="screen-sub">Step 4 of 4 — choose a strong password for your portal account.</p>' +
+      (err ? '<div class="banner-error">' + I.alert + "<span>" + esc(err) + "</span></div>" : "") +
+      '<div class="card">' +
+      '<div class="field"><label for="rg-pass">Password</label><input id="rg-pass" type="password" placeholder="Create a password"></div>' +
+      '<div class="field"><label for="rg-pass2">Confirm password</label><input id="rg-pass2" type="password" placeholder="Re-enter your password"></div>' +
+      '<ul class="check-list" id="pw-checks">' +
+      '<li data-rule="len">At least 8 characters</li>' +
+      '<li data-rule="num">Contains a number</li>' +
+      '<li data-rule="match">Both passwords match</li></ul>' +
+      '<button class="btn" data-act="regPasswordNext" style="margin-top:16px">Create Account</button></div></div>';
+  }
+
+  function scrSuccess() {
+    return '<canvas id="confetti" width="400" height="700"></canvas>' +
+      '<div class="success-hero"><div class="success-badge">' + I.check + "</div>" +
+      "<h1>Successful sign in!</h1>" +
+      '<p class="muted" style="max-width:280px;margin:0 auto">Welcome to the Compulink Patient Portal, ' + esc(S.reg.first || "Alex") + ". Your account is ready — appointments, health records, and statements are all in one place.</p></div>" +
+      '<div class="screen-pad" style="position:relative;z-index:2"><button class="btn" data-act="enterApp">Go to My Portal</button></div>';
+  }
+
+  /* ---------------- Home ---------------- */
+  function scrHome() {
+    var next = D.appointments.filter(function (a) { return !a.past; })[0];
+    var due = D.statements.filter(function (s) { return !s.paid; })[0];
+    var unread = D.threads.filter(function (t) { return t.unread; }).length;
+    var h = '<div class="hello"><div class="hi">Good morning</div><h2>Hello, ' + esc(D.userName.split(" ")[0]) + "</h2></div>" +
+      '<div class="screen-pad">';
+    if (next) {
+      h += '<div class="card"><div class="prog">NEXT APPOINTMENT</div>' +
+        '<div class="appt-top"><div class="appt-time">' + next.time + "<small>" + next.ampm + '</small></div>' +
+        '<div class="appt-main"><h3>' + esc(next.doctor) + '</h3><div class="spec">' + esc(next.specialty) + '</div>' +
+        '<div class="loc">' + esc(next.dayLabel.replace("Today · ", "")) + " · " + esc(next.location) + "</div></div></div>" +
+        '<button class="btn secondary" data-act="apptOpen" data-id="' + next.id + '" style="margin-top:14px">View Appointment</button></div>';
+    }
+    if (due) {
+      h += '<div class="balance-card" style="margin-top:14px"><div class="lbl">BALANCE DUE</div><div class="amt">' + money(due.amount) + '</div>' +
+        '<div class="sub">' + esc(due.label) + '</div><button class="btn" data-act="stmtOpen" data-id="' + due.id + '">View &amp; Pay</button></div>';
+    } else {
+      h += '<div class="card" style="margin-top:14px"><div class="prog">STATEMENTS</div><p class="muted" style="margin:0">You\'re all paid up — no balance due.</p></div>';
+    }
+    h += '<h3 style="color:#16324f;font-size:16px;margin:20px 2px 12px">Quick actions</h3><div class="quick-grid">' +
+      '<button class="quick" data-act="goto" data-to="bookReason"><span class="qicon">' + I.cal + '</span>Book appointment</button>' +
+      '<button class="quick" data-act="tab" data-tab="records"><span class="qicon">' + I.rec + '</span>Health records</button>' +
+      '<button class="quick" data-act="tab" data-tab="messages"><span class="qicon">' + I.msg + '</span>Messages' + (unread ? ' · ' + unread + " new" : "") + '</button>' +
+      '<button class="quick" data-act="tab" data-tab="statements"><span class="qicon">' + I.stmt + '</span>Statements</button></div>';
+    h += '<div class="card" style="margin-top:16px"><div class="prog">PROTOTYPE</div><p class="muted" style="margin:0">You\'re exploring the patient app with sample data. <button class="link-btn" data-act="signout" style="padding:2px">Sign out</button> to replay the registration &amp; login flow.</p></div>';
+    return h + "</div>";
+  }
+
+  /* ---------------- Appointments ---------------- */
+  function apptCard(a, past) {
+    var h = '<div class="appt"><div class="appt-top"><div class="appt-time">' + a.time + "<small>" + a.ampm + '</small></div>' +
+      '<div class="appt-main"><h3>' + esc(a.doctor) + '</h3><div class="spec">' + esc(a.specialty) + '</div>' +
+      '<div class="loc">' + I.pin.replace('width="15" height="15"', 'width="12" height="12" style="vertical-align:-1px"') + " " + esc(a.location) + "</div>" +
+      '<div class="loc">Reason: ' + esc(a.reason) + "</div></div>";
+    if (past) h += '<span class="pill done">Completed</span>';
+    h += "</div>";
+    if (!past) {
+      h += '<div class="appt-actions">' +
+        '<button class="btn secondary small" data-act="apptOpen" data-id="' + a.id + '">Details</button>' +
+        '<button class="btn secondary small" data-act="reschedOpen" data-id="' + a.id + '">Reschedule</button>' +
+        '<button class="btn danger-ghost small" data-act="cancelOpen" data-id="' + a.id + '">Cancel</button></div>';
+    }
+    return h + "</div>";
+  }
+
+  function scrAppointments() {
+    var list = D.appointments.filter(function (a) { return S.apptTab === "past" ? a.past : !a.past; });
+    var h = appbar("Appointments", { noBack: true, right: '<button class="btn small" data-act="goto" data-to="bookReason">+ Book</button>' }) +
+      '<div class="screen-pad"><div class="seg">' +
+      '<button data-act="apptTab" data-v="upcoming" class="' + (S.apptTab === "upcoming" ? "on" : "") + '">Upcoming</button>' +
+      '<button data-act="apptTab" data-v="past" class="' + (S.apptTab === "past" ? "on" : "") + '">Past</button></div>';
+    if (!list.length) {
+      h += '<div class="empty"><div class="eicon">' + I.cal + "</div><h3>No " + (S.apptTab === "past" ? "past" : "upcoming") + ' appointments</h3>' +
+        "<p>" + (S.apptTab === "past" ? "Completed visits will appear here." : "When you book a visit, it will show up here.") + "</p>" +
+        (S.apptTab === "upcoming" ? '<button class="btn" data-act="goto" data-to="bookReason">Book an Appointment</button>' : "") + "</div>";
+    } else {
+      var lastDay = null;
+      list.forEach(function (a) {
+        if (a.dayLabel !== lastDay) { h += '<div class="day-label">' + esc(a.dayLabel) + "</div>"; lastDay = a.dayLabel; }
+        h += apptCard(a, a.past);
+      });
+    }
+    return h + "</div>";
+  }
+
+  function scrApptDetail() {
+    var a = findAppt(S.param);
+    if (!a) return scrAppointments();
+    return appbar("Appointment Details") +
+      '<div class="screen-pad"><div class="card"><div class="appt-top"><div class="appt-time">' + a.time + "<small>" + a.ampm + '</small></div>' +
+      '<div class="appt-main"><h3>' + esc(a.doctor) + '</h3><div class="spec">' + esc(a.specialty) + "</div></div>" +
+      (a.past ? '<span class="pill done">Completed</span>' : "") + "</div>" +
+      '<div class="detail-rows" style="margin-top:8px">' +
+      '<div class="drow"><span class="k">Date</span><span class="v">' + esc(a.dayLabel.replace("Today · ", "")) + '</span></div>' +
+      '<div class="drow"><span class="k">Time</span><span class="v">' + a.time + " " + a.ampm + '</span></div>' +
+      '<div class="drow"><span class="k">Location</span><span class="v">' + esc(a.location) + '</span></div>' +
+      '<div class="drow"><span class="k">Reason for visit</span><span class="v">' + esc(a.reason) + '</span></div>' +
+      '<div class="drow"><span class="k">Status</span><span class="v">' + (a.past ? "Completed" : "Confirmed") + "</span></div></div></div>" +
+      (a.past ? "" :
+        '<p class="muted" style="margin:14px 2px">Please arrive 15 minutes early and bring your insurance card and photo ID.</p>' +
+        '<button class="btn" data-act="reschedOpen" data-id="' + a.id + '">Reschedule</button>' +
+        '<button class="btn danger-ghost" data-act="cancelOpen" data-id="' + a.id + '" style="margin-top:10px">Cancel Appointment</button>') +
+      "</div>";
+  }
+
+  function scrApptCancel() {
+    var a = findAppt(S.param);
+    if (!a) return scrAppointments();
+    return '<div class="warn-hero"><div class="warn-badge">' + I.warn + "</div>" +
+      "<h1>Cancel this appointment?</h1>" +
+      '<p class="muted" style="max-width:290px;margin:0 auto">Your visit with <b>' + esc(a.doctor) + "</b> on <b>" + esc(a.dayLabel.replace("Today · ", "")) + " at " + a.time + " " + a.ampm + "</b> will be removed. You can book a new visit any time.</p></div>" +
+      '<div class="screen-pad"><button class="btn danger" data-act="cancelConfirm" data-id="' + a.id + '">Yes, Cancel Appointment</button>' +
+      '<button class="btn ghost" data-act="back" style="margin-top:8px">Keep My Appointment</button></div>';
+  }
+
+  function daySlots(selected) {
+    var h = '<div class="slot-wrap">';
+    DAYS.forEach(function (d) {
+      h += '<button class="slot' + (selected === d.key ? " sel" : "") + '" data-act="slotDay" data-v="' + d.key + '">' + d.label + "</button>";
+    });
+    return h + "</div>";
+  }
+  function timeSlots(selected) {
+    var h = '<div class="slot-wrap">';
+    TIMES.forEach(function (t) {
+      h += '<button class="slot' + (selected === t ? " sel" : "") + '" data-act="slotTime" data-v="' + t + '">' + t + "</button>";
+    });
+    return h + "</div>";
+  }
+
+  function scrReschedule() {
+    var a = findAppt(S.param);
+    if (!a) return scrAppointments();
+    return appbar("Reschedule") +
+      '<div class="screen-pad"><h2 class="screen-title">Pick a new time</h2>' +
+      '<p class="screen-sub">' + esc(a.doctor) + " · " + esc(a.specialty) + "<br>Currently " + esc(a.dayLabel.replace("Today · ", "")) + " at " + a.time + " " + a.ampm + ".</p>" +
+      '<div class="card"><div class="prog">NEW DATE</div>' + daySlots(S.resched.day) +
+      '<div class="prog" style="margin-top:18px">NEW TIME</div>' + timeSlots(S.resched.time) + "</div>" +
+      '<button class="btn" data-act="reschedConfirm" data-id="' + a.id + '" style="margin-top:16px">Confirm New Time</button></div>';
+  }
+
+  /* Booking flow */
+  function bookHead(step, title, sub) {
+    return appbar("Book Appointment") + '<div class="screen-pad"><div class="prog">STEP ' + step + " OF 4</div>" +
+      '<h2 class="screen-title">' + title + '</h2><p class="screen-sub">' + sub + "</p>";
+  }
+  function scrBookReason() {
+    var h = bookHead(1, "What is the reason for your visit?", "Choose the option that best matches what you need.");
+    h += '<div class="opt-list">';
+    REASONS.forEach(function (r) {
+      h += '<button class="opt' + (S.booking.reason === r ? " sel" : "") + '" data-act="bookPick" data-k="reason" data-v="' + esc(r) + '"><span class="ot"><b>' + esc(r) + '</b></span><span class="radio"></span></button>';
+    });
+    return h + '</div><button class="btn" data-act="bookNext" data-to="bookLocation" style="margin-top:18px">Continue</button></div>';
+  }
+  function scrBookLocation() {
+    var h = bookHead(2, "Choose a location", "Pick the clinic that's most convenient for you.");
+    h += '<div class="opt-list">';
+    LOCATIONS.forEach(function (l) {
+      h += '<button class="opt' + (S.booking.location === l.name ? " sel" : "") + '" data-act="bookPick" data-k="location" data-v="' + esc(l.name) + '"><span class="ot"><b>' + esc(l.name) + "</b><span>" + esc(l.sub) + '</span></span><span class="radio"></span></button>';
+    });
+    return h + '</div><button class="btn" data-act="bookNext" data-to="bookDoctor" style="margin-top:18px">Continue</button></div>';
+  }
+  function scrBookDoctor() {
+    var h = bookHead(3, "Choose your doctor", "Available providers for " + esc(S.booking.reason || "your visit") + ".");
+    h += '<div class="opt-list">';
+    DOCTORS.forEach(function (d) {
+      h += '<button class="opt' + (S.booking.doctor === d.name ? " sel" : "") + '" data-act="bookPick" data-k="doctor" data-v="' + esc(d.name) + '"><span class="ot"><b>' + esc(d.name) + "</b><span>" + esc(d.sub) + '</span></span><span class="radio"></span></button>';
+    });
+    return h + '</div><button class="btn" data-act="bookNext" data-to="bookTime" style="margin-top:18px">Continue</button></div>';
+  }
+  function scrBookTime() {
+    return bookHead(4, "Pick a date & time", "Times shown in your local time zone.") +
+      '<div class="card"><div class="prog">DATE</div>' + daySlots(S.booking.day) +
+      '<div class="prog" style="margin-top:18px">TIME</div>' + timeSlots(S.booking.time) + "</div>" +
+      '<button class="btn" data-act="bookNext" data-to="bookReview" style="margin-top:16px">Review Booking</button></div>';
+  }
+  function scrBookReview() {
+    var b = S.booking;
+    var day = DAYS.filter(function (d) { return d.key === b.day; })[0];
+    var doc = DOCTORS.filter(function (d) { return d.name === b.doctor; })[0];
+    return appbar("Review & Confirm") +
+      '<div class="screen-pad"><h2 class="screen-title">Does this look right?</h2><p class="screen-sub">You can reschedule or cancel any time from the Appointments tab.</p>' +
+      '<div class="card"><div class="detail-rows">' +
+      '<div class="drow"><span class="k">Reason</span><span class="v">' + esc(b.reason) + '</span></div>' +
+      '<div class="drow"><span class="k">Location</span><span class="v">' + esc(b.location) + '</span></div>' +
+      '<div class="drow"><span class="k">Doctor</span><span class="v">' + esc(b.doctor) + '</span></div>' +
+      '<div class="drow"><span class="k">Specialty</span><span class="v">' + esc(doc ? doc.sub.split(" · ")[0] : "") + '</span></div>' +
+      '<div class="drow"><span class="k">Date</span><span class="v">' + esc(day ? day.full : "") + '</span></div>' +
+      '<div class="drow"><span class="k">Time</span><span class="v">' + esc(b.time) + "</span></div></div></div>" +
+      '<button class="btn" data-act="bookConfirm" style="margin-top:16px">Confirm Booking</button></div>';
+  }
+  function scrBookDone() {
+    var a = findAppt(S.param);
+    return '<div class="success-hero" style="padding-top:44px"><div class="success-badge">' + I.check + "</div>" +
+      "<h1>You're booked!</h1>" +
+      (a ? '<p class="muted" style="max-width:290px;margin:0 auto"><b>' + esc(a.doctor) + "</b><br>" + esc(a.dayLabel.replace("Today · ", "")) + " at " + a.time + " " + a.ampm + "<br>" + esc(a.location) + "</p>" : "") +
+      '</div><div class="screen-pad"><button class="btn" data-act="tab" data-tab="appointments">View My Appointments</button>' +
+      '<button class="btn ghost" data-act="tab" data-tab="home">Back to Home</button></div>';
+  }
+
+  /* ---------------- Health Records ---------------- */
+  function scrRecords() {
+    var q = S.recQuery.trim().toLowerCase();
+    var list = D.records.filter(function (r) {
+      var okF = S.recFilter === "All" || r.type === S.recFilter;
+      var okQ = !q || r.name.toLowerCase().indexOf(q) !== -1;
+      return okF && okQ;
+    });
+    var h = appbar("Health Records", { noBack: true }) + '<div class="screen-pad">' +
+      '<div class="searchbar"><div class="sinput"><span class="sicon">' + I.search + '</span>' +
+      '<input id="rec-search" type="search" placeholder="Search file" value="' + esc(S.recQuery) + '"></div>' +
+      '<button class="filter-btn' + (S.filterOpen ? " on" : "") + '" data-act="filterToggle" aria-label="Filter files">' + I.filter + "</button></div>";
+    if (S.filterOpen) {
+      h += '<div class="chips">';
+      ["All", "CCD", "Lab", "Summary"].forEach(function (f) {
+        var label = f === "All" ? "All files" : f === "CCD" ? "CCD documents" : f === "Lab" ? "Lab results" : "Visit summaries";
+        h += '<button class="chip' + (S.recFilter === f ? " on" : "") + '" data-act="filterPick" data-v="' + f + '">' + label + "</button>";
+      });
+      h += "</div>";
+    }
+    if (!D.records.length) {
+      h += '<div class="empty"><div class="eicon">' + I.rec + "</div><h3>No health records</h3><p>All records have been deleted from this prototype. Reset the demo from the panel to restore them.</p></div>";
+    } else if (!list.length) {
+      h += '<div class="empty"><div class="eicon">' + I.search + "</div><h3>No files match</h3><p>Try a different search term or filter.</p></div>";
+    } else {
+      list.forEach(function (r) {
+        h += '<button class="file-row" data-act="recOpen" data-id="' + r.id + '"><span class="file-ico">PDF</span>' +
+          '<span class="ft"><b>' + esc(r.name) + "</b><span>" + r.date + " · " + r.size + " · " + esc(r.from) + "</span></span>" + I.chevR + "</button>";
+      });
+    }
+    return h + "</div>";
+  }
+
+  function scrRecordPreview() {
+    var r = findRec(S.param);
+    if (!r) return scrRecords();
+    return appbar("File Preview") +
+      '<div class="screen-pad">' +
+      '<div class="doc-paper"><h3>' + (r.type === "CCD" ? "Continuity of Care Document" : r.type === "Lab" ? "Laboratory Results" : "Visit Summary") + "</h3>" +
+      '<p style="margin:0;color:#8496a9">Patient: Alex Morgan · DOB 04/12/1990<br>Generated by ' + esc(r.from) + " · " + r.date + "</p>" +
+      "<h4>Summary</h4><p style='margin:0'>This document summarizes the patient's active problems, medications, allergies, and recent visit notes, shared in the standard CCD format for continuity of care.</p>" +
+      '<div class="dline" style="width:92%"></div><div class="dline" style="width:78%"></div><div class="dline" style="width:85%"></div>' +
+      "<h4>Active problems</h4><p style='margin:0'>· Patellofemoral pain syndrome — right knee<br>· Seasonal allergic rhinitis</p>" +
+      "<h4>Medications</h4><p style='margin:0'>· Ibuprofen 400 mg — as needed<br>· Cetirizine 10 mg — daily</p>" +
+      '<div class="dline" style="width:64%;margin-top:12px"></div><div class="dline" style="width:81%"></div></div>' +
+      '<div class="action-grid">' +
+      '<button class="action-tile" data-act="recDownload" data-id="' + r.id + '">' + I.download + "Download</button>" +
+      '<button class="action-tile" data-act="shareOpen" data-id="' + r.id + '">' + I.share + "Share</button>" +
+      '<button class="action-tile danger" data-act="recDeleteOpen" data-id="' + r.id + '">' + I.trash + "Delete</button></div>" +
+      '<p class="center muted" style="margin-top:14px;font-size:12px">' + esc(r.name) + " · " + r.size + "</p></div>";
+  }
+
+  function scrRecordDelete() {
+    var r = findRec(S.param);
+    if (!r) return scrRecords();
+    return '<div class="warn-hero"><div class="warn-badge">' + I.warn + "</div>" +
+      "<h1>Delete this record?</h1>" +
+      '<p class="muted" style="max-width:290px;margin:0 auto"><b>' + esc(r.name) + "</b> (" + r.date + ') will be permanently removed from your portal. This action <b>cannot be undone</b>.</p></div>' +
+      '<div class="screen-pad"><button class="btn danger" data-act="recDeleteConfirm" data-id="' + r.id + '">Yes, Delete Record</button>' +
+      '<button class="btn ghost" data-act="back" style="margin-top:8px">Keep Record</button></div>';
+  }
+
+  function scrRecordDeleted() {
+    return '<div class="warn-hero" style="padding-top:56px"><div class="warn-badge" style="background:#e6f4ec;color:#2e8b57">' + I.checkSm.replace('width="15" height="15"', 'width="38" height="38"') + "</div>" +
+      "<h1>Record deleted</h1>" +
+      '<p class="muted" style="max-width:280px;margin:0 auto">The file was removed from your health records. Your care team keeps the original in your chart.</p></div>' +
+      '<div class="screen-pad"><button class="btn" data-act="tab" data-tab="records">Back to Health Records</button></div>';
+  }
+
+  /* ---------------- Statements ---------------- */
+  function scrStatements() {
+    var h = appbar("Statements", { noBack: true }) + '<div class="screen-pad">';
+    D.statements.forEach(function (s) {
+      h += '<button class="stmt-row" data-act="stmtOpen" data-id="' + s.id + '"><span class="stmt-ico">' + I.stmt + '</span>' +
+        '<span class="st"><b>' + esc(s.label) + "</b><span>" + (s.paid ? "Paid in full" : "Payment due") + '</span></span>' +
+        '<span style="text-align:right"><span class="amt">' + money(s.amount) + '</span><br><span class="pill ' + (s.paid ? "paid" : "due") + '">' + (s.paid ? "Paid" : "Due") + "</span></span></button>";
+    });
+    h += '<p class="muted" style="margin:8px 2px 0">Questions about a charge? Message Billing Support from the Messages tab.</p>';
+    return h + "</div>";
+  }
+
+  function scrStatementDetail() {
+    var s = findStmt(S.param);
+    if (!s) return scrStatements();
+    var rows = s.items.map(function (it) {
+      return '<div class="drow"><span class="k" style="color:#3c546e">' + esc(it.name) + '</span><span class="v">' + money(it.amount) + "</span></div>";
+    }).join("");
+    return appbar("Statement Details") +
+      '<div class="screen-pad"><div class="balance-card" style="background:' + (s.paid ? "#2e8b57" : "#16324f") + '"><div class="lbl">' + (s.paid ? "PAID IN FULL" : "BALANCE DUE") + '</div>' +
+      '<div class="amt">' + (s.paid ? "$0.00" : money(s.amount)) + '</div><div class="sub">' + esc(s.label) + " · Compulink Healthcare</div></div>" +
+      '<div class="card" style="margin-top:14px"><div class="prog">CHARGES</div><div class="detail-rows">' + rows +
+      '<div class="drow"><span class="k">Total</span><span class="v">' + money(s.amount) + "</span></div></div></div>" +
+      (s.paid
+        ? '<p class="center muted" style="margin-top:16px">This statement has been paid. Thank you!</p>'
+        : '<button class="btn" data-act="payOpen" data-id="' + s.id + '" style="margin-top:16px">Pay ' + money(s.amount) + "</button>") +
+      '<button class="btn secondary" data-act="shareOpen" data-id="' + s.id + '" style="margin-top:10px">' + I.share.replace('width="21" height="21"', 'width="17" height="17"') + " Share Statement</button></div>";
+  }
+
+  function scrPay() {
+    var s = findStmt(S.param);
+    if (!s) return scrStatements();
+    return appbar("Pay Balance") +
+      '<div class="screen-pad"><div class="card"><div class="prog">AMOUNT DUE</div>' +
+      '<div style="font-size:30px;font-weight:800;color:#16324f;margin-bottom:14px">' + money(s.amount) + "</div>" +
+      '<div class="field"><label for="pay-name">Name on card</label><input id="pay-name" type="text" value="Alex Morgan"></div>' +
+      '<div class="field"><label for="pay-card">Card number</label><input id="pay-card" type="text" inputmode="numeric" value="4242 4242 4242 4242"></div>' +
+      '<div style="display:flex;gap:12px"><div class="field" style="flex:1"><label for="pay-exp">Expiry</label><input id="pay-exp" type="text" value="12/28"></div>' +
+      '<div class="field" style="flex:1"><label for="pay-cvc">CVC</label><input id="pay-cvc" type="text" inputmode="numeric" value="123"></div></div>' +
+      '<button class="btn" data-act="payConfirm" data-id="' + s.id + '">Pay ' + money(s.amount) + "</button>" +
+      '<div class="hint">Prototype only — this is a sample card and no real payment is processed.</div></div></div>';
+  }
+
+  function scrPayDone() {
+    var s = findStmt(S.param);
+    return '<div class="success-hero" style="padding-top:48px"><div class="success-badge">' + I.check + "</div>" +
+      "<h1>Payment successful</h1>" +
+      '<p class="muted" style="max-width:290px;margin:0 auto">You paid <b>' + (s ? money(s.amount) : "") + '</b> toward your statement. A receipt was sent to your email.</p></div>' +
+      '<div class="screen-pad"><button class="btn" data-act="tab" data-tab="statements">Back to Statements</button></div>';
+  }
+
+  /* ---------------- Messages ---------------- */
+  function scrMessages() {
+    var h = appbar("Messages", { noBack: true }) + '<div class="screen-pad">';
+    D.threads.forEach(function (t) {
+      var last = t.messages[t.messages.length - 1];
+      h += '<button class="msg-row" data-act="threadOpen" data-id="' + t.id + '"><span class="avatar ' + t.cls + '">' + t.initials + '</span>' +
+        '<span class="mt"><b>' + esc(t.name) + " <time>" + t.time + '</time></b><p>' + esc(last ? last.text : "") + "</p></span>" +
+        (t.unread ? '<span class="unread"></span>' : "") + "</button>";
+    });
+    return h + "</div>";
+  }
+
+  function scrThread() {
+    var t = findThread(S.param);
+    if (!t) return scrMessages();
+    var h = appbar(t.name) + '<div class="screen-pad"><div class="thread">';
+    t.messages.forEach(function (m) {
+      h += '<div class="bubble ' + m.from + '">' + esc(m.text) + "</div>";
+    });
+    h += '</div></div>' +
+      '<div class="composer"><input id="msg-input" type="text" placeholder="Type a message…" aria-label="Type a message">' +
+      '<button data-act="msgSend" data-id="' + t.id + '" aria-label="Send message">' + I.send + "</button></div>";
+    return h;
+  }
+
+  /* ---------------- Share sheet ---------------- */
+  function renderSheet() {
+    if (!S.shareFor) { sheetSlot.innerHTML = ""; return; }
+    var item = findRec(S.shareFor) || findStmt(S.shareFor);
+    var name = item ? (item.name || item.label) : "Document";
+    sheetSlot.innerHTML = '<div class="sheet-veil" data-act="shareClose"><div class="sheet" role="dialog" aria-label="Share options">' +
+      '<div class="grab"></div><h3>Share "' + esc(name) + '"</h3>' +
+      '<button class="sheet-opt" data-act="shareVia" data-v="Email"><span class="sic">' + I.mail + "</span>Email</button>" +
+      '<button class="sheet-opt" data-act="shareVia" data-v="Messages"><span class="sic">' + I.msg + "</span>Messages</button>" +
+      '<button class="sheet-opt" data-act="shareCopy"><span class="sic">' + I.link + "</span>Copy link</button>" +
+      '<button class="btn ghost" data-act="shareClose" style="margin-top:8px">Cancel</button></div></div>';
+  }
+
+  /* ---------------- PDF download ---------------- */
+  function downloadPdf(r) {
+    var lines = [
+      "Compulink Healthcare",
+      r.type === "CCD" ? "Continuity of Care Document (CCD)" : r.name.replace(".pdf", ""),
+      "",
+      "Patient: Alex Morgan",
+      "Date: " + r.date,
+      "Source: " + r.from,
+      "",
+      "Sample document generated by the interactive prototype.",
+      "No real medical information is included."
+    ];
+    var content = "BT /F1 18 Tf 56 740 Td ";
+    lines.forEach(function (ln, i) {
+      content += (i === 0 ? "" : "0 -22 Td ") + "(" + ln.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)") + ") Tj ";
+    });
+    content += "ET";
+    var objs = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+      "<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    ];
+    var pdf = "%PDF-1.4\n", offsets = [];
+    objs.forEach(function (body, i) {
+      offsets.push(pdf.length);
+      pdf += (i + 1) + " 0 obj\n" + body + "\nendobj\n";
+    });
+    var xrefPos = pdf.length;
+    pdf += "xref\n0 6\n0000000000 65535 f \n";
+    offsets.forEach(function (off) {
+      var s = String(off); while (s.length < 10) s = "0" + s;
+      pdf += s + " 00000 n \n";
+    });
+    pdf += "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
+    var blob = new Blob([pdf], { type: "application/pdf" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = r.name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  /* ---------------- Confetti ---------------- */
+  function runConfetti() {
+    var cv = document.getElementById("confetti");
+    if (!cv) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var ctx = cv.getContext("2d");
+    var W = cv.width = cv.offsetWidth || 368, H = cv.height = cv.offsetHeight || 700;
+    var colors = ["#2f7fd0", "#2fbf71", "#f5b942", "#e5638c", "#7aa7cf"];
+    var parts = [];
+    for (var i = 0; i < 110; i++) {
+      parts.push({
+        x: Math.random() * W, y: -20 - Math.random() * H * 0.4,
+        w: 5 + Math.random() * 6, h: 8 + Math.random() * 8,
+        vy: 1.6 + Math.random() * 2.6, vx: -1 + Math.random() * 2,
+        rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+        color: colors[i % colors.length]
+      });
+    }
+    var start = Date.now();
+    (function frame() {
+      var t = Date.now() - start;
+      ctx.clearRect(0, 0, W, H);
+      parts.forEach(function (p) {
+        p.y += p.vy; p.x += p.vx + Math.sin((t + p.y) / 220) * 0.6; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      if (t < 3400) requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, W, H);
+    })();
+  }
+
+  /* ---------------- Render ---------------- */
+  var SCREENS = {
+    signin: function () { return scrSignin(false); },
+    signinErr: function () { return scrSignin(true); },
+    forgot: scrForgot, forgotDone: scrForgotDone,
+    regEmail: function () { return scrRegEmail(false); },
+    regEmailErr: function () { return scrRegEmail(true); },
+    regDetails: function () { return scrRegDetails(false); },
+    regDetailsErr: function () { return scrRegDetails(true); },
+    regCode: function () { return scrRegCode(false); },
+    regCodeErr: function () { return scrRegCode(true); },
+    regPassword: function () { return scrRegPassword(null); },
+    success: scrSuccess,
+    home: scrHome,
+    appointments: scrAppointments, apptDetail: scrApptDetail, apptCancel: scrApptCancel,
+    reschedule: scrReschedule,
+    bookReason: scrBookReason, bookLocation: scrBookLocation, bookDoctor: scrBookDoctor,
+    bookTime: scrBookTime, bookReview: scrBookReview, bookDone: scrBookDone,
+    records: scrRecords, recordPreview: scrRecordPreview, recordDelete: scrRecordDelete, recordDeleted: scrRecordDeleted,
+    statements: scrStatements, statementDetail: scrStatementDetail, pay: scrPay, payDone: scrPayDone,
+    messages: scrMessages, thread: scrThread
+  };
+
+  function render() {
+    var fn = SCREENS[S.screen] || SCREENS.signin;
+    app.innerHTML = fn();
+    app.scrollTop = 0;
+    renderTabs();
+    renderSheet();
+    if (S.screen === "success") runConfetti();
+    if (S.screen === "regPassword") bindPwChecks();
+    if (S.screen === "regCode" || S.screen === "regCodeErr") bindCodeBoxes();
+    if (S.screen === "records") bindSearch();
+  }
+
+  function bindCodeBoxes() {
+    var boxes = app.querySelectorAll(".code-box");
+    boxes.forEach(function (b, idx) {
+      b.addEventListener("input", function () {
+        b.value = b.value.replace(/\D/g, "").slice(0, 1);
+        if (b.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+      });
+      b.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !b.value && idx > 0) boxes[idx - 1].focus();
+      });
+    });
+    if (boxes[0]) boxes[0].focus();
+  }
+
+  function bindPwChecks() {
+    var p1 = document.getElementById("rg-pass"), p2 = document.getElementById("rg-pass2");
+    if (!p1 || !p2) return;
+    function upd() {
+      var checks = app.querySelectorAll("#pw-checks li");
+      var rules = {
+        len: p1.value.length >= 8,
+        num: /\d/.test(p1.value),
+        match: p1.value.length > 0 && p1.value === p2.value
+      };
+      checks.forEach(function (li) {
+        var ok = rules[li.getAttribute("data-rule")];
+        li.classList.toggle("ok", !!ok);
+        li.innerHTML = (ok ? I.checkSm : "○") + " " + li.textContent.replace(/^[✓○]\s*/, "");
+      });
+    }
+    p1.addEventListener("input", upd); p2.addEventListener("input", upd);
+  }
+
+  function bindSearch() {
+    var inp = document.getElementById("rec-search");
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      S.recQuery = inp.value;
+      var pos = inp.selectionStart;
+      var fn = SCREENS.records;
+      app.innerHTML = fn();
+      renderTabs();
+      var ni = document.getElementById("rec-search");
+      if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+  }
+
+  function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+
+  /* ---------------- Actions ---------------- */
+  document.getElementById("phone").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]");
+    if (!t) return;
+    var act = t.getAttribute("data-act");
+    var id = t.getAttribute("data-id");
+
+    switch (act) {
+      case "back": back(); break;
+      case "goto": {
+        var to = t.getAttribute("data-to");
+        if (t.getAttribute("data-reset")) { S.stack = []; S.screen = to; S.param = null; render(); }
+        else go(to);
+        break;
+      }
+      case "tab": goTab(t.getAttribute("data-tab")); break;
+      case "signout":
+        D.authed = false; S.stack = []; S.screen = "signin"; S.param = null; render();
+        break;
+
+      /* Auth */
+      case "signin": {
+        var email = val("si-email"), pass = val("si-pass");
+        S.reg.email = email;
+        if (email.indexOf("@") > 0 && pass === "demo123") {
+          D.authed = true; S.stack = []; S.screen = "success"; S.param = null; render();
+        } else {
+          S.screen = "signinErr"; render();
+        }
+        break;
+      }
+      case "forgotSend":
+        S.reg.email = val("fp-email") || S.reg.email;
+        go("forgotDone");
+        break;
+      case "regEmailNext": {
+        var em = val("rg-email");
+        if (em.indexOf("@") > 0 && em.indexOf(".") > 0) { S.reg.email = em; go("regDetails"); }
+        else { S.screen = "regEmailErr"; render(); }
+        break;
+      }
+      case "regDetailsNext": {
+        S.reg.first = val("rg-first"); S.reg.last = val("rg-last");
+        S.reg.dob = val("rg-dob"); S.reg.phone = val("rg-phone");
+        if (S.reg.first && S.reg.last && S.reg.dob && S.reg.phone) go("regCode");
+        else { S.screen = "regDetailsErr"; render(); }
+        break;
+      }
+      case "resendCode": toast("A new code was sent to your email"); break;
+      case "regCodeNext": {
+        var code = "";
+        app.querySelectorAll(".code-box").forEach(function (b) { code += b.value; });
+        if (code === "123456") go("regPassword");
+        else { S.screen = "regCodeErr"; render(); }
+        break;
+      }
+      case "regPasswordNext": {
+        var pw = val("rg-pass"), pw2 = val("rg-pass2");
+        var err = null;
+        if (pw.length < 8) err = "Your password must be at least 8 characters long.";
+        else if (!/\d/.test(pw)) err = "Your password must contain at least one number.";
+        else if (pw !== pw2) err = "The passwords you entered don't match.";
+        if (err) { app.innerHTML = scrRegPassword(err); renderTabs(); bindPwChecks(); window.scrollTo(0, 0); }
+        else {
+          if (S.reg.first) D.userName = S.reg.first + (S.reg.last ? " " + S.reg.last : "");
+          D.authed = true; S.stack = []; S.screen = "success"; S.param = null; render();
+        }
+        break;
+      }
+      case "enterApp": goTab("home"); break;
+
+      /* Appointments */
+      case "apptTab": S.apptTab = t.getAttribute("data-v"); render(); break;
+      case "apptOpen": go("apptDetail", id); break;
+      case "cancelOpen": go("apptCancel", id); break;
+      case "cancelConfirm": {
+        D.appointments = D.appointments.filter(function (a) { return a.id !== id; });
+        S.apptTab = "upcoming"; goTab("appointments");
+        toast("Appointment cancelled");
+        break;
+      }
+      case "reschedOpen": S.resched = { day: null, time: null }; go("reschedule", id); break;
+      case "slotDay": {
+        if (S.screen === "reschedule") S.resched.day = t.getAttribute("data-v");
+        else S.booking.day = t.getAttribute("data-v");
+        render(); break;
+      }
+      case "slotTime": {
+        if (S.screen === "reschedule") S.resched.time = t.getAttribute("data-v");
+        else S.booking.time = t.getAttribute("data-v");
+        render(); break;
+      }
+      case "reschedConfirm": {
+        if (!S.resched.day || !S.resched.time) { toast("Pick a date and time first"); break; }
+        var a = findAppt(id);
+        var d = DAYS.filter(function (x) { return x.key === S.resched.day; })[0];
+        var parts = S.resched.time.split(" ");
+        a.dayKey = d.key; a.dayLabel = d.full; a.time = parts[0]; a.ampm = parts[1];
+        D.appointments.sort(function (x, y) { return (x.dayKey + x.time) < (y.dayKey + y.time) ? -1 : 1; });
+        S.apptTab = "upcoming"; goTab("appointments");
+        toast("Appointment rescheduled");
+        break;
+      }
+
+      /* Booking */
+      case "bookPick": S.booking[t.getAttribute("data-k")] = t.getAttribute("data-v"); render(); break;
+      case "bookNext": {
+        var need = { bookLocation: "reason", bookDoctor: "location", bookTime: "doctor", bookReview: null };
+        var to2 = t.getAttribute("data-to");
+        if (to2 === "bookReview") {
+          if (!S.booking.day || !S.booking.time) { toast("Pick a date and time first"); break; }
+        } else if (need[to2] && !S.booking[need[to2]]) {
+          toast("Make a selection to continue"); break;
+        }
+        go(to2);
+        break;
+      }
+      case "bookConfirm": {
+        var b = S.booking;
+        var day = DAYS.filter(function (x) { return x.key === b.day; })[0];
+        var doc = DOCTORS.filter(function (x) { return x.name === b.doctor; })[0];
+        var tp = b.time.split(" ");
+        var na = {
+          id: "a" + Date.now(), dayKey: b.day, dayLabel: day.full, time: tp[0], ampm: tp[1],
+          doctor: b.doctor, specialty: doc ? doc.sub.split(" · ")[0] : "",
+          location: b.location.indexOf("Telehealth") === 0 ? "Telehealth — video visit" : "Compulink Clinic — Suite 104",
+          reason: b.reason, past: false
+        };
+        D.appointments.push(na);
+        D.appointments.sort(function (x, y) {
+          if (x.past !== y.past) return x.past ? 1 : -1;
+          return (x.dayKey + x.time) < (y.dayKey + y.time) ? -1 : 1;
+        });
+        S.booking = { reason: null, location: null, doctor: null, day: null, time: null };
+        S.stack = []; S.screen = "bookDone"; S.param = na.id; render();
+        break;
+      }
+
+      /* Records */
+      case "filterToggle": S.filterOpen = !S.filterOpen; render(); break;
+      case "filterPick": S.recFilter = t.getAttribute("data-v"); render(); break;
+      case "recOpen": go("recordPreview", id); break;
+      case "recDownload": {
+        var r = findRec(id);
+        if (r) { downloadPdf(r); toast("Downloading " + r.name); }
+        break;
+      }
+      case "recDeleteOpen": go("recordDelete", id); break;
+      case "recDeleteConfirm":
+        D.records = D.records.filter(function (r) { return r.id !== id; });
+        S.stack = []; S.screen = "recordDeleted"; S.param = null; render();
+        break;
+
+      /* Statements */
+      case "stmtOpen": go("statementDetail", id); break;
+      case "payOpen": go("pay", id); break;
+      case "payConfirm": {
+        app.innerHTML = '<div class="screen-pad" style="padding-top:120px;text-align:center"><div class="spinner"></div><p class="muted" style="margin-top:18px">Processing payment…</p></div>';
+        setTimeout(function () {
+          var s = findStmt(id);
+          if (s) s.paid = true;
+          S.stack = []; S.screen = "payDone"; S.param = id; render();
+        }, 1100);
+        break;
+      }
+
+      /* Messages */
+      case "threadOpen": {
+        var th = findThread(id);
+        if (th) th.unread = false;
+        go("thread", id);
+        break;
+      }
+      case "msgSend": {
+        var inp = document.getElementById("msg-input");
+        var txt = inp ? inp.value.trim() : "";
+        if (!txt) break;
+        var th2 = findThread(id);
+        if (th2) { th2.messages.push({ from: "me", text: txt }); th2.time = "Now"; }
+        render();
+        break;
+      }
+
+      /* Share */
+      case "shareOpen": S.shareFor = id; renderSheet(); break;
+      case "shareClose": S.shareFor = null; renderSheet(); break;
+      case "shareVia":
+        S.shareFor = null; renderSheet();
+        toast("Shared via " + t.getAttribute("data-v"));
+        break;
+      case "shareCopy": {
+        S.shareFor = null; renderSheet();
+        var done = function () { toast("Link copied to clipboard"); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText("https://portal.compulink.example/shared/sample-document").then(done, done);
+        } else done();
+        break;
+      }
+    }
+  });
+
+  /* Enter key sends a message in a thread */
+  document.getElementById("phone").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target && e.target.id === "msg-input") {
+      var btn = app.querySelector('[data-act="msgSend"]');
+      if (btn) btn.click();
+    }
+  });
+
+  /* ---------------- Page-level controls ---------------- */
+  document.querySelectorAll("[data-jump]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var j = btn.getAttribute("data-jump");
+      S.shareFor = null;
+      if (j === "auth") {
+        D.authed = false; S.stack = []; S.screen = "signin"; S.param = null;
+      } else {
+        D.authed = true; S.stack = [];
+        if (j === "appointments") { S.apptTab = "upcoming"; S.screen = "appointments"; }
+        if (j === "booking") { S.booking = { reason: null, location: null, doctor: null, day: null, time: null }; S.screen = "bookReason"; }
+        if (j === "records") { S.screen = "records"; }
+        if (j === "statements") { S.screen = "statements"; }
+        S.param = null;
+      }
+      render();
+      document.getElementById("phone").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+  document.getElementById("resetDemo").addEventListener("click", function () {
+    D = freshData();
+    S = { screen: "signin", param: null, stack: [], apptTab: "upcoming",
+      reg: { email: "", first: "", last: "", dob: "", phone: "" },
+      booking: { reason: null, location: null, doctor: null, day: null, time: null },
+      resched: { day: null, time: null }, recQuery: "", recFilter: "All", filterOpen: false, shareFor: null };
+    render();
+    toast("Demo reset");
+  });
+
+  render();
+})();
+</script>
+  </body>
+</html>
